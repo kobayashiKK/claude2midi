@@ -11,10 +11,16 @@ Claude Desktop で「Dマイナー、BPM140、8小節。Gojira系リフの後ろ
 **Claude Pro プランで動きます（API キー不要）。** Claude Desktop の MCP 連携を使うため、追加料金は不要で、Pro の利用枠を消費します。
 API キーがある場合は CLI（`tools/generate.py`）でも生成できます。
 
+## ダウンロード（ビルド済みアプリ）
+GitHub の **Releases** から `claude2midi-<version>-arm64.zip`（Apple Silicon 用）をダウンロード。
+インストール手順は [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)。アプリの「Claude Desktop に登録」ボタンで連携設定まで完了します。
+
 ## 現在の状態
 - P1 core（パース・検証・理論チェック・ヒューマナイズ・MIDI 生成）✅
 - P2 API 版 CLI ✅（API キーが必要）
-- **MCP サーバー（Claude Desktop 連携）✅**
+- MCP サーバー（Claude Desktop 連携）✅
+- GUI（フレーズ一覧・ピアノロール・試聴・Logic へドラッグ・フローティングチップ・Claude Desktop 登録）✅
+- GitHub Actions で .app をビルド → Release に添付 ✅
 - 計画: [docs/PLAN.md](docs/PLAN.md)
 
 ## セットアップ（Apple Silicon Mac）
@@ -26,7 +32,13 @@ python3 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
-### Claude Desktop に登録
+### ソースから起動
+```bash
+.venv/bin/python main.py          # GUI（「Claude Desktop に登録」ボタンあり）
+./build_mac.sh --zip              # dist/claude2midi.app と ZIP を作成
+```
+
+### Claude Desktop に登録（手動で行う場合）
 1. 設定 JSON を表示:
    ```bash
    .venv/bin/python claude2midi_mcp.py --print-config

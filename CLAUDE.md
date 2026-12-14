@@ -18,6 +18,11 @@
 - 公式 `anthropic` Python SDK を使う（HTTP 直叩きしない）。モデルは `claude-opus-5-5`。
 - 出力は `output_config.format`（JSON スキーマ = `core/schema.py`）。スキーマに数値制約は書けないので範囲チェックは `phrase_parser` で行う。
 
+## ビルド・配布
+- `main.py` が唯一のエントリ: 引数なし = GUI、`--mcp` = MCP サーバー（Qt を import しない）、`--smoke-test` = CI 用。
+- `.app` は GitHub Actions（`.github/workflows/build-macos.yml`, macos-14 arm64）でビルドし、`core/__init__.py` の `__version__` ごとに Release `v<version>` を作成。新しい Release を出すときはバージョンを上げる。
+- spec の `console=True` は `--mcp` の stdio のため。Linux でも PyInstaller の試しビルドで同梱漏れを確認できる。
+
 ## 検証
 - `.venv/bin/python -m pytest`
 - 動作確認用 CLI: `.venv/bin/python -m tools.json2mid tests/fixtures/dm_arpeggio_4bars.json out.mid --humanize`

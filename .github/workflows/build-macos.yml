@@ -1,0 +1,67 @@
+# Apple Silicon 向け claude2midi.app をビルドして Release に添付する。
+# - push / 手動実行のたびにビルド → テスト → .app のスモークテスト → Artifact に ZIP を保存
+# - core/__init__.py のバージョンに対応する Release（v<version>）が無ければ作成して ZIP を添付
+name: build-macos
+
+on:
+  push:
+    branches: [main, claude2midi, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14   # Apple Silicon (arm64)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements-dev.txt pyinstaller
+
+      - name: Unit tests
+        run: QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
+
+      - name: Build .app
+        run: .venv/bin/python -m PyInstaller claude2midi.spec --noconfirm
+
+      - name: Smoke test (MCP over stdio, as Claude Desktop runs it)
+        run: .venv/bin/python -m tools.smoke_mcp "$PWD/dist/claude2midi.app/Contents/MacOS/claude2midi" --mcp
+
+      - name: Smoke test (GUI)
+        run: QT_QPA_PLATFORM=offscreen CLAUDE2MIDI_DIR="$RUNNER_TEMP/lib" dist/claude2midi.app/Contents/MacOS/claude2midi --smoke-test
+
+      - name: Zip
+        id: zip
+        run: |
+          VERSION=$(.venv/bin/python -c "import core; print(core.__version__)")
+          ZIP="claude2midi-$VERSION-arm64.zip"
+          (cd dist && ditto -c -k --keepParent claude2midi.app "$ZIP")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/$ZIP" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude2midi-${{ steps.zip.outputs.version }}-arm64
+          path: ${{ steps.zip.outputs.zip }}
+
+      - name: Create release for this version (once)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.zip.outputs.version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — artifact only (bump core/__init__.py to publish a new release)."
+          else
+            gh release create "$TAG" "${{ steps.zip.outputs.zip }}" \
+              --target "$GITHUB_SHA" --prerelease \
+              --title "claude2midi $TAG (Apple Silicon)" \
+              --notes-file docs/RELEASE_NOTES.md
+          fi
