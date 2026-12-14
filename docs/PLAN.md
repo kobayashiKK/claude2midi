@@ -25,7 +25,8 @@ mcp_server/ server（Claude Desktop 用 MCP、stdio）
 midi_io/   (P4) virtual_port, clock_sync, (P3) preview_player
 ui/        (P3) main_window, phrase_session_widget, piano_roll_widget, generate_worker,
            settings_dialog, drag_export_widget, floating_drag_chip
-tools/     json2mid（動作確認 CLI）
+core/gp/   gp_parser・gp7_parser（gp2logic から流用）, core/gp_import（GP → Claude 用テキスト）
+tools/     json2mid（動作確認 CLI）, generate（API 版、--gp 対応）
 tests/     pytest
 ```
 
@@ -38,6 +39,7 @@ tests/     pytest
 | MCP | mcp_server（ガイド提供・検証付き保存・一覧・読込）+ phrase_library + Claude Desktop 登録手順 | ✅ |
 | P3a | GUI 最小版: フォルダ監視・一覧・ピアノロール・試聴・ドラッグ／フローティングチップ・Claude Desktop 登録 + .app ビルド（GitHub Actions） | ✅ |
 | P3b | GUI 書き出し設定: ヒューマナイズ強さ・シード振り直し・和音ロール・左右分割・ベロシティ補正／強弱の幅（設定は保存） | ✅ |
+| GP | Guitar Pro 読み込み: 範囲・トラック選択 → 小節ごとの音符＋推定コードを Claude へ（MCP `read_guitar_pro` / `get_selected_song_context`、CLI `--gp`）。ドロップ先小節を表示 | ✅ |
 | P4 | 仮想 MIDI ポート + Logic の MIDI クロック同期録音 | |
 | P5 | 既存 MIDI を文脈として渡す、スタイルプリセット | |
 | 配布 | spec（arm64）/ build_mac.sh / Actions → Release ✅、MANUAL.md | 一部 |

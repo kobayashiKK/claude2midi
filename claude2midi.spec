@@ -25,6 +25,8 @@ a = Analysis(
         *collect_submodules("mcp.server.mcpserver"),
         *collect_submodules("mcp_types"),
         "mido", "mido.backends",
+        *collect_submodules("guitarpro"),        # Guitar Pro 3–5 (.gp3/.gp4/.gp5); GP6/7 is parsed with zipfile+xml
+        "core.gp", "core.gp.gp_parser", "core.gp.gp7_parser", "core.gp_import",
         "objc", "Foundation", "AVFoundation",   # pyobjc: floating chip overlay + AVMIDIPlayer preview
     ],
     hookspath=[],

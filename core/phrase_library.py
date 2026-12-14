@@ -43,10 +43,12 @@ class SavedPhrase:
     json_path: Path
     mid_path: Path
     doc: PhraseDocument | None = None
+    source: dict | None = None   # e.g. {"song": "my_song", "gp_first_bar": 17}
 
 
 def save_phrase(doc: PhraseDocument, midi_bytes: bytes, title: str,
-                directory: Path | None = None, now: datetime | None = None) -> SavedPhrase:
+                directory: Path | None = None, now: datetime | None = None,
+                source: dict | None = None) -> SavedPhrase:
     directory = directory or library_dir()
     now = now or datetime.now()
     stem = f"{now:%Y%m%d-%H%M%S}_{slugify(title)}"
@@ -59,10 +61,12 @@ def save_phrase(doc: PhraseDocument, midi_bytes: bytes, title: str,
     mid_path.write_bytes(midi_bytes)
     payload = {"format": FORMAT_VERSION, "title": title, "created": now.isoformat(timespec="seconds"),
                "phrase": doc.to_dict()}
+    if source:
+        payload["source"] = source
     tmp = json_path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(json_path)   # atomic: watchers never see a half-written file
-    return SavedPhrase(stem, title, payload["created"], json_path, mid_path, doc)
+    return SavedPhrase(stem, title, payload["created"], json_path, mid_path, doc, source)
 
 
 def load_phrase(name: str, directory: Path | None = None) -> SavedPhrase:
@@ -74,15 +78,41 @@ def load_phrase(name: str, directory: Path | None = None) -> SavedPhrase:
     payload = json.loads(json_path.read_text(encoding="utf-8"))
     doc, _ = parse_phrase(payload["phrase"])
     return SavedPhrase(stem, payload.get("title", stem), payload.get("created", ""),
-                       json_path, directory / f"{stem}.mid", doc)
+                       json_path, directory / f"{stem}.mid", doc, payload.get("source"))
 
 
 def list_phrases(directory: Path | None = None, limit: int = 20) -> list[SavedPhrase]:
     directory = directory or library_dir()
     out: list[SavedPhrase] = []
-    for path in sorted(directory.glob("*.json"), reverse=True)[:limit]:
+    paths = [p for p in directory.glob("*.json") if not p.name.startswith(".")]
+    for path in sorted(paths, reverse=True)[:limit]:
         try:
             out.append(load_phrase(path.stem, directory))
         except (OSError, ValueError, KeyError):
             continue
     return out
+
+
+# ── Guitar Pro selection handed from the GUI to the MCP server ─────────
+
+SELECTION_FILE = ".gp_selection.json"   # dot-file: never listed as a phrase
+
+
+def save_gp_selection(path: str, first_bar: int, last_bar: int, tracks: list[int],
+                      directory: Path | None = None) -> Path:
+    directory = directory or library_dir()
+    target = directory / SELECTION_FILE
+    tmp = directory / (SELECTION_FILE + ".tmp")
+    tmp.write_text(json.dumps({"path": path, "first_bar": first_bar, "last_bar": last_bar,
+                               "tracks": tracks}, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(target)
+    return target
+
+
+def load_gp_selection(directory: Path | None = None) -> dict | None:
+    target = (directory or library_dir()) / SELECTION_FILE
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) and "path" in data else None
+    except (OSError, ValueError):
+        return None

@@ -9,6 +9,7 @@ import re
 
 _NOTE_BASE = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 _SHARP_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+_FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 
 _PITCH_RE = re.compile(r"^\s*([A-Ga-g])([#♯b♭x]*|bb)?\s*(-?\d+)\s*$")
 
@@ -63,9 +64,14 @@ def name_to_midi(name: str | int) -> int:
     return value
 
 
-def midi_to_name(midi: int) -> str:
-    """60 → 'C4' (scientific pitch notation, sharps)."""
-    return f"{_SHARP_NAMES[midi % 12]}{midi // 12 - 1}"
+def pc_name(pc: int, flats: bool = False) -> str:
+    """Pitch-class name: 10 → 'A#' (or 'Bb' with flats=True)."""
+    return (_FLAT_NAMES if flats else _SHARP_NAMES)[pc % 12]
+
+
+def midi_to_name(midi: int, flats: bool = False) -> str:
+    """60 → 'C4' (scientific pitch notation; sharps unless flats=True)."""
+    return f"{pc_name(midi, flats)}{midi // 12 - 1}"
 
 
 def midi_to_logic_name(midi: int) -> str:

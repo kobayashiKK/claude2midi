@@ -29,6 +29,14 @@ async def run(cmd: list[str], lib: str) -> int:
             text = "".join(c.text for c in res.content if c.type == "text")
             print(text)
             ok = "No problems found." in text and list(Path(lib).glob("*.mid"))
+
+            # Guitar Pro reading (checks that the GP parsers are bundled)
+            from tests.gp_fixture import demo_song
+            gp = demo_song(Path(lib) / "demo.gp")
+            res = await session.call_tool("read_guitar_pro", {"path": str(gp), "section": "Chorus"})
+            gp_text = "".join(c.text for c in res.content if c.type == "text")
+            print(gp_text.splitlines()[1] if gp_text else "(no GP reply)")
+            ok = ok and "piano bar 1 = GP bar 5" in gp_text
             return 0 if ok else 1
 
 

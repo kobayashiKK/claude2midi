@@ -15,18 +15,21 @@ import tempfile
 from pathlib import Path
 
 from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QListWidget,
-                             QListWidgetItem, QLabel, QPushButton, QPlainTextEdit, QMessageBox, QFrame)
+                             QListWidgetItem, QLabel, QPushButton, QPlainTextEdit, QMessageBox, QFrame,
+                             QFileDialog)
 from PyQt6.QtCore import Qt, QFileSystemWatcher, QTimer, QUrl, QSettings
 from PyQt6.QtGui import QDesktopServices, QKeySequence, QShortcut
 
 from core import desktop_config
 from core.export_options import ExportOptions
-from core.phrase_library import list_phrases, library_dir, SavedPhrase, slugify
+from core.gp_import import GPImportError, load_gp
+from core.phrase_library import list_phrases, library_dir, SavedPhrase, slugify, load_gp_selection
 from core.theory_check import check_phrase
 from midi_io.preview_player import PreviewPlayer
 from ui.drag_export_widget import DragExportWidget
 from ui.export_options_widget import ExportOptionsWidget
 from ui.floating_drag_chip import FloatingDragChip
+from ui.gp_context_dialog import GPContextDialog
 from ui.piano_roll_widget import PianoRollWidget
 
 from core import __version__ as APP_VERSION
@@ -63,11 +66,15 @@ class MainWindow(QMainWindow):
         self._register_btn.clicked.connect(self._register)
         open_btn = QPushButton("保存フォルダを開く")
         open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._lib))))
+        gp_btn = QPushButton("GPファイルを開く…")
+        gp_btn.setToolTip("Guitar Pro の範囲とトラックを選び、それに合うピアノを Claude に頼めます")
+        gp_btn.clicked.connect(self._open_gp)
         self._chip_btn = QPushButton("フローティングチップ")
         self._chip_btn.setCheckable(True)
         self._chip_btn.toggled.connect(lambda on: self._chip.show() if on else self._chip.hide())
         bar_l.addWidget(self._status, 1)
         bar_l.addWidget(self._register_btn)
+        bar_l.addWidget(gp_btn)
         bar_l.addWidget(open_btn)
         bar_l.addWidget(self._chip_btn)
         outer.addWidget(bar)
@@ -162,6 +169,30 @@ class MainWindow(QMainWindow):
             msg += f"\n\n以前の設定のバックアップ:\n{backup}"
         QMessageBox.information(self, "登録しました", msg)
 
+    # ── Guitar Pro ────────────────────────────────────────────────────
+
+    def _open_gp(self):
+        selection = load_gp_selection()
+        last_dir = self._settings.value("gp_dir", str(Path.home()))
+        path, _ = QFileDialog.getOpenFileName(self, "Guitar Pro ファイルを開く", last_dir,
+                                              "Guitar Pro (*.gp *.gpx *.gp5 *.gp4 *.gp3)")
+        if not path:
+            return
+        self._settings.setValue("gp_dir", str(Path(path).parent))
+        try:
+            song = load_gp(path)
+        except GPImportError as e:
+            QMessageBox.warning(self, "読み込めませんでした", str(e))
+            return
+        same_file = selection if selection and selection.get("path") == song.path else None
+        dlg = GPContextDialog(song, same_file, self)
+        if dlg.exec() and dlg.request_text:
+            QMessageBox.information(
+                self, "Claude Desktop で依頼してください",
+                "選択した範囲を保存し、依頼文をクリップボードにコピーしました。\n\n"
+                "Claude Desktop に貼り付けて、「イメージ:」の後にピアノのイメージを書き足して送信してください。\n\n"
+                + dlg.request_text)
+
     # ── library ───────────────────────────────────────────────────────
 
     def reload(self, select_new: bool):
@@ -215,8 +246,13 @@ class MainWindow(QMainWindow):
         findings = check_phrase(doc)
         flagged = {i for f in findings if f.level != "info" for i in f.note_indexes}
         self._title.setText(phrase.title)
-        self._meta.setText(f"{m.bars}小節 · {m.time_sig_num}/{m.time_sig_den} · {m.bpm:g} BPM · {m.key} · "
-                           f"{len(doc.notes)} ノート")
+        meta_text = (f"{m.bars}小節 · {m.time_sig_num}/{m.time_sig_den} · {m.bpm:g} BPM · {m.key} · "
+                     f"{len(doc.notes)} ノート")
+        src = phrase.source or {}
+        if src.get("gp_first_bar"):
+            song = f"「{src['song']}」の" if src.get("song") else ""
+            meta_text += f"　→ {song}GP {src['gp_first_bar']}小節に対応：Logic の {src['gp_first_bar']} 小節目にドロップ"
+        self._meta.setText(meta_text)
         self._roll.set_phrase(doc, flagged)
         text = doc.plan
         if findings:

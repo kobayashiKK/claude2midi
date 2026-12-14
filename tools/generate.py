@@ -6,12 +6,18 @@
 
 認証: ANTHROPIC_API_KEY、または `ant auth login` 済みのプロファイルを使う。
 --variations 3 で out_1.mid / out_2.mid / out_3.mid を並列生成。
+
+Guitar Pro の範囲に合わせる:
+    python -m tools.generate "サビの上で鳴るきらびやかなアルペジオ" \
+        --gp my_song.gp --gp-section Chorus --gp-tracks 0,6,7 -o chorus_piano.mid
+    （BPM・拍子・キー・小節数は GP から自動設定。指定すればそちらが優先）
 """
 import argparse
 import json
 import sys
 from pathlib import Path
 
+from core.gp_import import GPImportError, load_gp, build_context
 from core.claude_client import ClaudeClient, ClaudeError, GenerationResult, EFFORT_LEVELS, Progress
 from core.humanize import HumanizeConfig
 from core.midi_generator import generate_midi
@@ -43,12 +49,16 @@ def _report(result: GenerationResult, label: str = ""):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="claude2midi: 自然言語 → ピアノMIDI")
     ap.add_argument("description", help="フレーズのイメージ（日本語可）")
-    ap.add_argument("--bpm", type=float, default=120)
-    ap.add_argument("--time-sig", default="4/4")
-    ap.add_argument("--key", default="C major", help='例: "D minor", "F# phrygian dominant"')
-    ap.add_argument("--bars", type=int, default=8)
-    ap.add_argument("--grid", type=int, choices=(4, 6, 8), default=4,
-                    help="1拍あたりのステップ数 (4=16分, 6=16分3連, 8=32分)")
+    ap.add_argument("--bpm", type=float, default=None, help="既定 120（--gp 時は GP から）")
+    ap.add_argument("--time-sig", default=None, help="既定 4/4（--gp 時は GP から）")
+    ap.add_argument("--key", default=None, help='例: "D minor", "F# phrygian dominant"（既定 C major / GP から）')
+    ap.add_argument("--bars", type=int, default=None, help="既定 8（--gp 時は範囲の小節数）")
+    ap.add_argument("--gp", type=Path, help="合わせる Guitar Pro ファイル")
+    ap.add_argument("--gp-bars", help="GP の小節範囲 例: 17-24")
+    ap.add_argument("--gp-section", help="GP のセクション名 例: Chorus（最初に出てくるもの）")
+    ap.add_argument("--gp-tracks", help="Claude に聴かせるトラック番号 例: 0,7（既定: 全トラック）")
+    ap.add_argument("--grid", type=int, choices=(4, 6, 8), default=None,
+                    help="1拍あたりのステップ数 (4=16分, 6=16分3連, 8=32分。既定 4 / GP から)")
     ap.add_argument("--effort", choices=EFFORT_LEVELS, default="medium")
     ap.add_argument("--variations", type=int, default=1)
     ap.add_argument("-o", "--out", type=Path, default=Path("out.mid"))
@@ -57,10 +67,40 @@ def main(argv=None) -> int:
     ap.add_argument("--save-json", action="store_true", help=".mid と同名の .json も保存")
     args = ap.parse_args(argv)
 
-    num, den = (int(x) for x in args.time_sig.split("/"))
-    meta = PhraseMeta(bpm=args.bpm, time_sig_num=num, time_sig_den=den, key=args.key,
-                      bars=args.bars, steps_per_beat=args.grid)
-    req = GenerationRequest(args.description, meta)
+    context, frame = "", {"bpm": 120.0, "time_sig": "4/4", "key": "C major", "bars": 8}
+    if args.gp:
+        try:
+            song = load_gp(args.gp)
+            if args.gp_section:
+                found = [(f, l) for n, f, l in song.sections() if n.lower() == args.gp_section.lower()]
+                if not found:
+                    print(f"✗ セクション {args.gp_section!r} がありません: "
+                          + ", ".join(n for n, _, _ in song.sections()), file=sys.stderr)
+                    return 1
+                first, last = found[0]
+            elif args.gp_bars:
+                a, _, b = args.gp_bars.partition("-")
+                first, last = int(a), int(b or a)
+            else:
+                print("✗ --gp には --gp-bars か --gp-section が必要です", file=sys.stderr)
+                return 1
+            tracks = [int(x) for x in args.gp_tracks.split(",")] if args.gp_tracks else None
+            ctx = build_context(song, first, last, tracks)
+        except (GPImportError, ValueError) as e:
+            print(f"✗ {e}", file=sys.stderr)
+            return 1
+        for w in ctx.warnings:
+            print(f"[warning] {w}", file=sys.stderr)
+        context = ctx.text
+        frame = {"bpm": ctx.bpm, "time_sig": f"{ctx.time_sig[0]}/{ctx.time_sig[1]}" if ctx.time_sig else "4/4",
+                 "key": ctx.key, "bars": ctx.last_bar - ctx.first_bar + 1, "grid": ctx.steps_per_beat}
+        print(f"GP: {song.title} {ctx.first_bar}–{ctx.last_bar}小節 → Logic の {ctx.first_bar} 小節目にドロップ",
+              file=sys.stderr)
+
+    num, den = (int(x) for x in (args.time_sig or frame["time_sig"]).split("/"))
+    meta = PhraseMeta(bpm=args.bpm or frame["bpm"], time_sig_num=num, time_sig_den=den,
+                      key=args.key or frame["key"], bars=args.bars or frame["bars"], steps_per_beat=args.grid or frame["grid"])
+    req = GenerationRequest(args.description, meta, context=context)
     client = ClaudeClient(effort=args.effort)
 
     if args.variations <= 1:

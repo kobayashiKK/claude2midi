@@ -10,6 +10,8 @@ Tools
   render_piano_phrase      — validate, humanise, save .mid/.json, report problems
   list_recent_phrases      — what was made recently
   load_phrase              — fetch an earlier phrase's JSON to revise it
+  read_guitar_pro          — overview / bar-by-bar excerpt of a Guitar Pro file
+  get_selected_song_context — the Guitar Pro excerpt the user selected in the claude2midi app
 """
 import json
 from typing import Literal
@@ -20,7 +22,9 @@ from mcp.server.mcpserver import MCPServer
 
 from core.humanize import HumanizeConfig
 from core.midi_generator import generate_midi
-from core.phrase_library import save_phrase, load_phrase as _load, list_phrases, library_dir
+from core.gp_import import GPImportError, load_gp, overview, build_context
+from core.phrase_library import (save_phrase, load_phrase as _load, list_phrases, library_dir,
+                                 load_gp_selection)
 from core.phrase_parser import parse_phrase, PhraseParseError
 from core.prompt_builder import WRITING_GUIDE
 from core.theory_check import check_phrase
@@ -32,6 +36,10 @@ you know BPM, time signature and number of bars (they must match the user's Logi
 you may choose the key), then call render_piano_phrase. Reply to the user in their language.
 If the result lists errors or warnings, fix the phrase and call render_piano_phrase again before replying.
 For revisions, edit the previous phrase and render it again under a new title.
+If the user wants the piano to fit their Guitar Pro song: when they mention a selection made in the claude2midi
+app (or give no file path), call get_selected_song_context; when they give a .gp file path, call read_guitar_pro
+(first without bars to see sections/tracks, then with the bar range). Use the returned frame, write the piano
+part to fit the excerpt, and pass gp_first_bar / song to render_piano_phrase so the user knows where to drop it.
 """
 
 
@@ -70,7 +78,8 @@ class PhraseIn(BaseModel):
 # ── tool logic (plain functions: unit-testable without MCP) ───────────
 
 def render(title: str, phrase: dict, humanize: bool = True, seed: int = 0,
-           chord_roll: bool = False, split_hands: bool = False) -> str:
+           chord_roll: bool = False, split_hands: bool = False,
+           gp_first_bar: int | None = None, song: str | None = None) -> str:
     try:
         doc, issues = parse_phrase(phrase)
     except PhraseParseError as e:
@@ -80,7 +89,9 @@ def render(title: str, phrase: dict, humanize: bool = True, seed: int = 0,
 
     findings = check_phrase(doc)
     cfg = HumanizeConfig(seed=seed, chord_roll=chord_roll) if humanize else None
-    saved = save_phrase(doc, generate_midi(doc, humanize=cfg, split_hands=split_hands), title)
+    source = {k: v for k, v in (("song", song), ("gp_first_bar", gp_first_bar)) if v}
+    saved = save_phrase(doc, generate_midi(doc, humanize=cfg, split_hands=split_hands), title,
+                        source=source or None)
 
     lines = [
         f"Saved '{title}' as {saved.name}",
@@ -89,6 +100,8 @@ def render(title: str, phrase: dict, humanize: bool = True, seed: int = 0,
         f"{doc.meta.bpm:g} BPM, {doc.meta.key}",
         "  If the claude2midi app is open it shows the phrase; otherwise the user can drag the .mid from Finder into Logic.",
     ]
+    if gp_first_bar:
+        lines.append(f"  Tell the user to drop it at bar {gp_first_bar} in Logic (aligned with the Guitar Pro excerpt).")
     problems = [f"- [{i.level}] {i.message}" for i in issues] + \
                [f"- [{f.level}] {f.message}" for f in findings if f.level != "info"]
     infos = [f"- [info] {f.message}" for f in findings if f.level == "info"]
@@ -120,6 +133,52 @@ def load(name: str) -> str:
     return json.dumps({"title": saved.title, "phrase": saved.doc.to_dict()}, ensure_ascii=False)
 
 
+def _context_reply(path: str, first_bar: int, last_bar: int, tracks: list[int] | None) -> str:
+    song = load_gp(path)
+    ctx = build_context(song, first_bar, last_bar, tracks)
+    sig = f"{ctx.time_sig[0]}/{ctx.time_sig[1]}" if ctx.time_sig else "mixed (split the range)"
+    lines = [ctx.text, "",
+             "## Suggested frame for render_piano_phrase",
+             f"bpm {ctx.bpm:g}, time_signature {sig}, key {ctx.key}, bars {ctx.last_bar - ctx.first_bar + 1}, "
+             f"steps_per_beat 4 (or {ctx.steps_per_beat} if the piano needs the excerpt's finer grid); "
+             f"gp_first_bar {ctx.first_bar}, song {song.title!r}"]
+    if ctx.warnings:
+        lines += ["", "Warnings:"] + [f"- {w}" for w in ctx.warnings]
+    return "\n".join(lines)
+
+
+def read_gp(path: str, first_bar: int | None = None, last_bar: int | None = None,
+            tracks: list[int] | None = None, section: str | None = None) -> str:
+    try:
+        if first_bar is None and section is None:
+            return overview(load_gp(path)) + ("\n\nCall again with first_bar/last_bar (or section) and the "
+                                              "relevant tracks to get the bar-by-bar excerpt.")
+        if section is not None:
+            song = load_gp(path)
+            matches = [(f, l) for name, f, l in song.sections() if name.lower() == section.strip().lower()]
+            if not matches:
+                return f"ERROR: no section named {section!r}.\n\n" + overview(song)
+            first_bar, last_bar = matches[0]
+            note = (f"(section {section!r} occurs {len(matches)} times; using the first, bars "
+                    f"{first_bar}–{last_bar}. Others: " + ", ".join(f"{f}–{l}" for f, l in matches[1:]) + ")\n\n"
+                    if len(matches) > 1 else "")
+            return note + _context_reply(path, first_bar, last_bar, tracks)
+        return _context_reply(path, first_bar, last_bar if last_bar is not None else first_bar, tracks)
+    except GPImportError as e:
+        return f"ERROR: {e}"
+
+
+def selected_context() -> str:
+    sel = load_gp_selection()
+    if sel is None:
+        return ("ERROR: nothing is selected. Ask the user to open the Guitar Pro file in the claude2midi app "
+                "(「GPファイルを開く」), choose bars and tracks and press 「Claude に渡す」 — or give the file path.")
+    try:
+        return _context_reply(sel["path"], int(sel["first_bar"]), int(sel["last_bar"]), sel.get("tracks") or None)
+    except (GPImportError, KeyError, ValueError) as e:
+        return f"ERROR: {e}"
+
+
 # ── MCP wiring ────────────────────────────────────────────────────────
 
 server = MCPServer("claude2midi", instructions=INSTRUCTIONS)
@@ -133,7 +192,8 @@ def get_piano_writing_guide() -> str:
 
 @server.tool(structured_output=False)
 def render_piano_phrase(title: str, phrase: PhraseIn, humanize: bool = True, seed: int = 0,
-                        chord_roll: bool = False, split_hands: bool = False) -> str:
+                        chord_roll: bool = False, split_hands: bool = False,
+                        gp_first_bar: int | None = None, song: str | None = None) -> str:
     """Validate a piano phrase, humanise it and save it as a MIDI file for Logic Pro.
 
     Write notes on the exact grid (bar 1-based, step 0-based, len in steps, C4 = MIDI 60);
@@ -141,8 +201,10 @@ def render_piano_phrase(title: str, phrase: PhraseIn, humanize: bool = True, see
     problems and call again. title: short descriptive name (any language).
     humanize: add subtle timing/velocity variation. seed: change for a different humanisation.
     chord_roll: roll chords low→high. split_hands: separate RH/LH tracks.
+    gp_first_bar / song: when written for a Guitar Pro excerpt, its first bar and song title
+    (the app then tells the user which Logic bar to drop it on).
     """
-    return render(title, phrase.model_dump(), humanize, seed, chord_roll, split_hands)
+    return render(title, phrase.model_dump(), humanize, seed, chord_roll, split_hands, gp_first_bar, song)
 
 
 @server.tool(structured_output=False)
@@ -155,6 +217,25 @@ def list_recent_phrases(limit: int = 10) -> str:
 def load_phrase(name: str) -> str:
     """Return the JSON of an earlier phrase (by name from list_recent_phrases) so it can be revised."""
     return load(name)
+
+
+@server.tool(structured_output=False)
+def read_guitar_pro(path: str, first_bar: int | None = None, last_bar: int | None = None,
+                    tracks: list[int] | None = None, section: str | None = None) -> str:
+    """Read a Guitar Pro file (.gp/.gpx/.gp5/...) so a piano part can be written to fit it.
+
+    Without first_bar/section: overview (sections with bar ranges, tracks, tempo, key).
+    With first_bar..last_bar (max 32 bars) or a section name: bar-by-bar notes of the chosen
+    tracks (indexes from the overview; default all), a harmony guess and a suggested frame.
+    path may start with ~.
+    """
+    return read_gp(path, first_bar, last_bar, tracks, section)
+
+
+@server.tool(structured_output=False)
+def get_selected_song_context() -> str:
+    """Return the Guitar Pro excerpt (file, bars, tracks) the user selected in the claude2midi app, bar by bar, with a suggested frame."""
+    return selected_context()
 
 
 def main():

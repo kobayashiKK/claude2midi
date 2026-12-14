@@ -40,6 +40,17 @@ WRITING_GUIDE = """\
   without quoting existing melodies.
 - If the user says the piano sits in a dense band mix (heavy guitars, bass, drums), avoid the bass register
   in the left hand and favour mid-high registers and clear rhythmic figures.
+- When you are given a Guitar Pro excerpt (song context), piano bar 1 = the first excerpt bar and the piano part
+  must fit that music bar by bar:
+  - Follow the actual harmony. The "harmony guess" lines are hints; trust the bass and guitar notes over them.
+    Riffs often pedal on the root (palm-muted chugs) — imply the chords the melody/bass outline, or use the
+    key's minor/modal colour over the pedal.
+  - Lock to the rhythm section: place accents and chord changes on the riff's accents (non-palm-muted hits,
+    bass movement), or choose a deliberate contrast (long tones / slow arpeggios over fast riffs) — say which in
+    the plan.
+  - Stay out of the guitars' and bass's register: keep the piano mostly above the guitar chords (roughly C4–C7),
+    and use the left hand for octaves an octave or two above the bass at most. Never thicken the low end.
+  - Use the excerpt's tempo, time signature and key unless the user says otherwise.
 - Fill exactly the requested number of bars. The phrase should feel complete; if the user asks for a loop,
   make the last bar lead smoothly back to the first.
 """
