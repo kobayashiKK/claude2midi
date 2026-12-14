@@ -10,12 +10,9 @@ from dataclasses import dataclass, field
 
 from .phrase_model import PhraseDocument, PhraseMeta
 
-SYSTEM_PROMPT = """\
-You are a professional pianist and arranger writing piano parts that a producer will drop into Logic Pro.
-You receive a description of the phrase the user wants (usually in Japanese) plus a fixed musical frame
-(tempo, time signature, key, number of bars, grid). You answer with one JSON document matching the schema.
-
-## Output format
+# Shared by the API path (SYSTEM_PROMPT) and the MCP path (get_piano_writing_guide tool).
+WRITING_GUIDE = """\
+## Phrase format
 - `plan` comes first: in the user's language, briefly state the chord progression (per bar), the right-hand
   and left-hand roles, the voicing approach and the dynamic arc. Then write the notes so they follow the plan.
 - `meta`: echo the frame you were given exactly (bpm, time_signature, key, bars, steps_per_beat).
@@ -46,6 +43,13 @@ You receive a description of the phrase the user wants (usually in Japanese) plu
 - Fill exactly the requested number of bars. The phrase should feel complete; if the user asks for a loop,
   make the last bar lead smoothly back to the first.
 """
+
+SYSTEM_PROMPT = (
+    "You are a professional pianist and arranger writing piano parts that a producer will drop into Logic Pro.\n"
+    "You receive a description of the phrase the user wants (usually in Japanese) plus a fixed musical frame\n"
+    "(tempo, time signature, key, number of bars, grid). You answer with one JSON document matching the schema.\n\n"
+    + WRITING_GUIDE
+)
 
 VARIATION_HINTS = [
     "",

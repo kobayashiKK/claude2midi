@@ -10,7 +10,11 @@
 - MIDI はファイルに書かず bytes で返す。保存・ドラッグ・試聴・送信は UI 側で選ぶ。
 - ピッチは科学的表記（C4 = 60）。Logic の表示（C3 = 60）は `midi_to_logic_name` で変換して見せる。
 
-## Claude API
+## Claude 連携
+- 主経路は **MCP サーバー**（`mcp_server/server.py`、mcp SDK 2.x の `MCPServer`）。ユーザーは Claude Pro で API キーが無いため、Claude Desktop からツール `render_piano_phrase` を呼ばせる。
+  保存先は `core/phrase_library`（既定 `~/Music/claude2midi`、`CLAUDE2MIDI_DIR` で変更）。GUI はこのフォルダを監視する。
+- ツールのロジックは MCP 非依存の関数（`render` / `recent` / `load`）に置き、単体テストする。
+- 副経路（API キーがある場合）:
 - 公式 `anthropic` Python SDK を使う（HTTP 直叩きしない）。モデルは `claude-opus-5-5`。
 - 出力は `output_config.format`（JSON スキーマ = `core/schema.py`）。スキーマに数値制約は書けないので範囲チェックは `phrase_parser` で行う。
 

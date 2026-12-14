@@ -1,4 +1,5 @@
-anthropic>=2.20
+anthropic>=2.20          # API 版（任意）。Pro プランでは MCP 版を使う
+mcp>=2.3                 # Claude Desktop 連携（MCP サーバー）
 PyQt6>=6.5.0
 mido>=1.3.0
 python-rtmidi>=1.5          # 仮想MIDIポート（Logic への直接送信・クロック同期）

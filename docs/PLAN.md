@@ -7,7 +7,8 @@
 | 層 | 採用技術 | 用途 |
 |---|---|---|
 | GUI | PyQt6（Fusion + ダークパレット） | タブ = 1 フレーズセッション |
-| Claude API | 公式 `anthropic` SDK、`claude-opus-5-5`、構造化出力 | 自然言語 → フレーズ JSON |
+| Claude 連携（主） | **MCP サーバー**（公式 `mcp` SDK 2.x）を Claude Desktop に登録 | Pro プランで API キー不要 |
+| Claude 連携（副） | 公式 `anthropic` SDK、`claude-opus-5-5`、構造化出力 | API キーがある場合の CLI |
 | MIDI 生成 | mido（bytes 返却） | 480 PPQ、CC64 ペダル |
 | Logic 連携 | QDrag + 一時 .mid（gp2logic の DragExportWidget / FloatingDragChip を流用） | ドラッグ＆ドロップ |
 | 直接送信 | python-rtmidi 仮想ポート + MIDI クロック / SPP 受信 | Logic で録音 |
@@ -20,6 +21,7 @@
 ```
 core/      pitch, phrase_model, schema, phrase_parser, theory_check, humanize, midi_generator,
            (P2) prompt_builder, claude_client, (P5) midi_importer, preset_manager
+mcp_server/ server（Claude Desktop 用 MCP、stdio）
 midi_io/   (P4) virtual_port, clock_sync, (P3) preview_player
 ui/        (P3) main_window, phrase_session_widget, piano_roll_widget, generate_worker,
            settings_dialog, drag_export_widget, floating_drag_chip
@@ -33,7 +35,8 @@ tests/     pytest
 |---|---|---|
 | P1 | core: モデル・スキーマ・パーサ・理論チェック・ヒューマナイズ・MIDI 生成 + pytest | ✅ |
 | P2 | claude_client / prompt_builder / phrase_ops（モックテスト）+ CLI `python -m tools.generate "…"` | ✅ |
-| P3 | UI（タブ、ピアノロール、ドラッグ、フローティングチップ、試聴、3案比較、部分修正） | |
+| MCP | mcp_server（ガイド提供・検証付き保存・一覧・読込）+ phrase_library + Claude Desktop 登録手順 | ✅ |
+| P3 | UI: `~/Music/claude2midi` を監視して最新フレーズを表示、ピアノロール、試聴、ドラッグ／フローティングチップ、コピペ取込（予備） | |
 | P4 | 仮想 MIDI ポート + Logic の MIDI クロック同期録音 | |
 | P5 | 既存 MIDI を文脈として渡す、スタイルプリセット | |
 | 配布 | spec（arm64）/ build_mac.sh / MANUAL.md | |
