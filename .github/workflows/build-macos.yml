@@ -1,5 +1,9 @@
 # Apple Silicon 向け claude2midi.app をビルドして Release に添付する。
-# - push / 手動実行のたびにビルド → テスト → .app のスモークテスト → Artifact に ZIP を保存
+# ビルドは指示したときだけ実行する（macOS ランナーは非公開リポジトリで分数を10倍消費するため）:
+#   - コミットメッセージに [build] を含めて push した場合
+#   - Actions 画面の「Run workflow」（このファイルが main にある場合）/ API からの手動実行
+# それ以外の push ではジョブはスキップされ、分数は消費しない。
+# - テスト → ビルド → .app のスモークテスト → Artifact に ZIP を保存
 # - core/__init__.py のバージョンに対応する Release（v<version>）が無ければ作成して ZIP を添付
 name: build-macos
 
@@ -13,6 +17,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: macos-15   # Apple Silicon (arm64)
     steps:
       - uses: actions/checkout@v4
