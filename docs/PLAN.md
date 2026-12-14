@@ -32,7 +32,7 @@ tests/     pytest
 | # | 内容 | 状態 |
 |---|---|---|
 | P1 | core: モデル・スキーマ・パーサ・理論チェック・ヒューマナイズ・MIDI 生成 + pytest | ✅ |
-| P2 | claude_client / prompt_builder（モックテスト）+ CLI `python -m tools.generate "…"` | |
+| P2 | claude_client / prompt_builder / phrase_ops（モックテスト）+ CLI `python -m tools.generate "…"` | ✅ |
 | P3 | UI（タブ、ピアノロール、ドラッグ、フローティングチップ、試聴、3案比較、部分修正） | |
 | P4 | 仮想 MIDI ポート + Logic の MIDI クロック同期録音 | |
 | P5 | 既存 MIDI を文脈として渡す、スタイルプリセット | |
