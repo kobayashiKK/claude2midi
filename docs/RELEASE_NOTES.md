@@ -1,6 +1,8 @@
 ## claude2midi（Apple Silicon Mac 用）
 
-Claude Desktop（Pro プランで可、API キー不要）でピアノフレーズを頼むと、MIDI にして Logic Pro へドラッグできるアプリです。
+Claude Desktop（API キー不要）でピアノフレーズを頼むと、MIDI にして Logic Pro へドラッグできるアプリです。
+
+※ Claude は **Pro 以上を推奨**。無料プランでも動く見込みですが、利用上限が小さく生成・修正を数回行うと上限に達します。
 
 ### インストール
 1. `claude2midi-*-arm64.zip` をダウンロードして展開し、`claude2midi.app` を「アプリケーション」フォルダへ移動。

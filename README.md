@@ -11,6 +11,14 @@ Claude Desktop で「Dマイナー、BPM140、8小節。Gojira系リフの後ろ
 **Claude Pro プランで動きます（API キー不要）。** Claude Desktop の MCP 連携を使うため、追加料金は不要で、Pro の利用枠を消費します。
 API キーがある場合は CLI（`tools/generate.py`）でも生成できます。
 
+### Claude のプランについて
+- **Pro 以上を推奨。** フレーズは音符を 1 つずつ書き出すため Claude の出力が長く、Guitar Pro の範囲を読ませると入力も大きくなります。
+- **無料プランでも動く見込み**です（Claude Desktop のローカル MCP 連携は無料プランでも使える想定。未検証なので、
+  登録後にツールメニューに claude2midi が出るか確認してください）。ただし利用上限が小さく、生成や修正を数回行うと上限に達します。
+- フレーズ一覧・ピアノロール・試聴・ドラッグ・書き出し設定・GP ファイルの範囲選択は、プランに関係なく使えます。
+  Claude が必要なのは新しいフレーズを作るときだけです。
+- CLI（API 版）は Claude のプランとは別の、従量課金の API キーで動きます。
+
 ## ダウンロード（ビルド済みアプリ）
 GitHub の **Releases** から `claude2midi-<version>-arm64.zip`（Apple Silicon 用）をダウンロード。
 インストール手順は [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)。アプリの「Claude Desktop に登録」ボタンで連携設定まで完了します。
