@@ -1,0 +1,625 @@
+{
+ "plan": "Dm-Bb-F-C。右手16分アルペジオ、左手オクターブ全音符、小節ごとに踏み替え。",
+ "meta": {
+  "bpm": 140,
+  "time_signature": "4/4",
+  "key": "D minor",
+  "bars": 4,
+  "steps_per_beat": 4
+ },
+ "notes": [
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 1,
+   "step": 0,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 1,
+   "step": 1,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 1,
+   "step": 2,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 1,
+   "step": 3,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 1,
+   "step": 4,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 1,
+   "step": 5,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 1,
+   "step": 6,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 1,
+   "step": 7,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 1,
+   "step": 8,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 1,
+   "step": 9,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 1,
+   "step": 10,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 1,
+   "step": 11,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 1,
+   "step": 12,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 1,
+   "step": 13,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 1,
+   "step": 14,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 1,
+   "step": 15,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "L",
+   "pitch": "D2",
+   "bar": 1,
+   "step": 0,
+   "len": 16,
+   "vel": 72
+  },
+  {
+   "hand": "L",
+   "pitch": "D3",
+   "bar": 1,
+   "step": 0,
+   "len": 16,
+   "vel": 66
+  },
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 2,
+   "step": 0,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 2,
+   "step": 1,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "Bb4",
+   "bar": 2,
+   "step": 2,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 2,
+   "step": 3,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 2,
+   "step": 4,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 2,
+   "step": 5,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "Bb4",
+   "bar": 2,
+   "step": 6,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 2,
+   "step": 7,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 2,
+   "step": 8,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 2,
+   "step": 9,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "Bb4",
+   "bar": 2,
+   "step": 10,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 2,
+   "step": 11,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D4",
+   "bar": 2,
+   "step": 12,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 2,
+   "step": 13,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "Bb4",
+   "bar": 2,
+   "step": 14,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "D5",
+   "bar": 2,
+   "step": 15,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "L",
+   "pitch": "Bb1",
+   "bar": 2,
+   "step": 0,
+   "len": 16,
+   "vel": 72
+  },
+  {
+   "hand": "L",
+   "pitch": "Bb2",
+   "bar": 2,
+   "step": 0,
+   "len": 16,
+   "vel": 66
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 3,
+   "step": 0,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 3,
+   "step": 1,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 3,
+   "step": 2,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 3,
+   "step": 3,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 3,
+   "step": 4,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 3,
+   "step": 5,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 3,
+   "step": 6,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 3,
+   "step": 7,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 3,
+   "step": 8,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 3,
+   "step": 9,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 3,
+   "step": 10,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 3,
+   "step": 11,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 3,
+   "step": 12,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "F4",
+   "bar": 3,
+   "step": 13,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "A4",
+   "bar": 3,
+   "step": 14,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 3,
+   "step": 15,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "L",
+   "pitch": "F2",
+   "bar": 3,
+   "step": 0,
+   "len": 16,
+   "vel": 72
+  },
+  {
+   "hand": "L",
+   "pitch": "F3",
+   "bar": 3,
+   "step": 0,
+   "len": 16,
+   "vel": 66
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 4,
+   "step": 0,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "E4",
+   "bar": 4,
+   "step": 1,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "G4",
+   "bar": 4,
+   "step": 2,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 4,
+   "step": 3,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 4,
+   "step": 4,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "E4",
+   "bar": 4,
+   "step": 5,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "G4",
+   "bar": 4,
+   "step": 6,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 4,
+   "step": 7,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 4,
+   "step": 8,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "E4",
+   "bar": 4,
+   "step": 9,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "G4",
+   "bar": 4,
+   "step": 10,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 4,
+   "step": 11,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C4",
+   "bar": 4,
+   "step": 12,
+   "len": 2,
+   "vel": 68
+  },
+  {
+   "hand": "R",
+   "pitch": "E4",
+   "bar": 4,
+   "step": 13,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "G4",
+   "bar": 4,
+   "step": 14,
+   "len": 2,
+   "vel": 60
+  },
+  {
+   "hand": "R",
+   "pitch": "C5",
+   "bar": 4,
+   "step": 15,
+   "len": 1,
+   "vel": 60
+  },
+  {
+   "hand": "L",
+   "pitch": "C2",
+   "bar": 4,
+   "step": 0,
+   "len": 16,
+   "vel": 72
+  },
+  {
+   "hand": "L",
+   "pitch": "C3",
+   "bar": 4,
+   "step": 0,
+   "len": 16,
+   "vel": 66
+  }
+ ],
+ "pedal": [
+  {
+   "bar": 1,
+   "step": 0,
+   "down": true
+  },
+  {
+   "bar": 2,
+   "step": 0,
+   "down": false
+  },
+  {
+   "bar": 2,
+   "step": 0,
+   "down": true
+  },
+  {
+   "bar": 3,
+   "step": 0,
+   "down": false
+  },
+  {
+   "bar": 3,
+   "step": 0,
+   "down": true
+  },
+  {
+   "bar": 4,
+   "step": 0,
+   "down": false
+  },
+  {
+   "bar": 4,
+   "step": 0,
+   "down": true
+  }
+ ]
+}
