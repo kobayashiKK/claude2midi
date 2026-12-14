@@ -94,6 +94,20 @@ def resolve_overlaps(notes: list[RenderedNote], same_channel_for_hands: bool) ->
     return result
 
 
+def adjust_velocities(notes: list[RenderedNote], offset: int = 0, scale: float = 1.0) -> list[RenderedNote]:
+    """Widen/narrow the dynamic range around the phrase's mean velocity, then shift.
+
+    scale 1.0 = unchanged, 0.5 = half the contrast, 1.5 = more contrast.
+    Useful to match how hard a given piano instrument responds.
+    """
+    if not notes:
+        return notes
+    mean = sum(n.velocity for n in notes) / len(notes)
+    for n in notes:
+        n.velocity = max(1, min(127, round(mean + (n.velocity - mean) * scale + offset)))
+    return notes
+
+
 def _key_signature_name(key: str) -> str | None:
     info = parse_key(key)
     if info is None:
@@ -121,18 +135,23 @@ def _to_track(events: list[tuple[int, int, mido.Message]], end_tick: int, name: 
 def generate_midi(doc: PhraseDocument,
                   humanize: HumanizeConfig | None = None,
                   split_hands: bool = False,
-                  include_tempo: bool = True) -> bytes:
+                  include_tempo: bool = True,
+                  velocity_offset: int = 0,
+                  dynamics_scale: float = 1.0) -> bytes:
     """Build a type-1 MIDI file.
 
     split_hands=False → one "Piano" track (both hands ch1) — the usual case
                         for dropping onto a single Logic piano track.
     split_hands=True  → "Piano RH" (ch1) and "Piano LH" (ch2) tracks; the
                         sustain pedal is written to both.
+    velocity_offset / dynamics_scale → see ``adjust_velocities``.
     """
     meta = doc.meta
     notes = render_notes(doc)
     if humanize is not None:
         notes = apply_humanize(notes, meta, humanize)
+    if velocity_offset or dynamics_scale != 1.0:
+        notes = adjust_velocities(notes, velocity_offset, dynamics_scale)
     notes = resolve_overlaps(notes, same_channel_for_hands=not split_hands)
     pedal = render_pedal(doc)
 

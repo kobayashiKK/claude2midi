@@ -5,19 +5,27 @@ preview and drag-to-Logic.
 New phrases written by the MCP server appear automatically (folder watch) and
 are selected, so the flow is: ask in Claude Desktop → phrase shows up here →
 preview → drag into Logic.
+
+The dragged / previewed MIDI is re-rendered from the phrase JSON with the
+current export settings (humanisation, hand split, velocity tweaks), into a
+per-session temp folder named after the phrase so Logic names the region.
 """
+import json
+import tempfile
 from pathlib import Path
 
 from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter, QListWidget,
                              QListWidgetItem, QLabel, QPushButton, QPlainTextEdit, QMessageBox, QFrame)
-from PyQt6.QtCore import Qt, QFileSystemWatcher, QTimer, QUrl
+from PyQt6.QtCore import Qt, QFileSystemWatcher, QTimer, QUrl, QSettings
 from PyQt6.QtGui import QDesktopServices, QKeySequence, QShortcut
 
 from core import desktop_config
-from core.phrase_library import list_phrases, library_dir, SavedPhrase
+from core.export_options import ExportOptions
+from core.phrase_library import list_phrases, library_dir, SavedPhrase, slugify
 from core.theory_check import check_phrase
 from midi_io.preview_player import PreviewPlayer
 from ui.drag_export_widget import DragExportWidget
+from ui.export_options_widget import ExportOptionsWidget
 from ui.floating_drag_chip import FloatingDragChip
 from ui.piano_roll_widget import PianoRollWidget
 
@@ -29,7 +37,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"claude2midi {APP_VERSION}")
-        self.resize(1100, 720)
+        self.resize(1140, 860)
 
         self._lib = library_dir()
         self._phrases: list[SavedPhrase] = []
@@ -37,6 +45,10 @@ class MainWindow(QMainWindow):
         self._known_names: set[str] = set()
         self._player = PreviewPlayer()
         self._chip = FloatingDragChip()
+        self._settings = QSettings("claude2midi", "claude2midi")
+        self._options = self._load_options()
+        self._export_dir = Path(tempfile.mkdtemp(prefix="claude2midi-"))
+        self._rendered: bytes | None = None
 
         root = QWidget()
         self.setCentralWidget(root)
@@ -80,7 +92,9 @@ class MainWindow(QMainWindow):
         self._roll = PianoRollWidget()
         self._plan = QPlainTextEdit()
         self._plan.setReadOnly(True)
-        self._plan.setMaximumHeight(130)
+        self._plan.setMaximumHeight(100)
+        self._options_w = ExportOptionsWidget(self._options)
+        self._options_w.changed.connect(self._options_changed)
 
         play_row = QHBoxLayout()
         self._play_btn = QPushButton("▶ 試聴（内蔵音源）")
@@ -94,6 +108,7 @@ class MainWindow(QMainWindow):
         dl.addWidget(self._meta)
         dl.addWidget(self._roll, 1)
         dl.addLayout(play_row)
+        dl.addWidget(self._options_w)
         dl.addWidget(self._plan)
         dl.addWidget(self._drag)
         split.addWidget(detail)
@@ -189,6 +204,7 @@ class MainWindow(QMainWindow):
             self._meta.setText("Claude Desktop でフレーズを頼むと、ここに表示されます")
             self._roll.set_phrase(None)
             self._plan.setPlainText("")
+            self._rendered = None
             self._drag.set_midi_file(None)
             self._chip.set_midi_file(None)
             self._chip.set_info("")
@@ -206,19 +222,49 @@ class MainWindow(QMainWindow):
         if findings:
             text += "\n\n" + "\n".join(f"[{LEVEL_JP.get(f.level, f.level)}] {f.message}" for f in findings)
         self._plan.setPlainText(text)
-        mid = str(phrase.mid_path) if phrase.mid_path.exists() else None
-        self._drag.set_midi_file(mid)
-        self._chip.set_midi_file(mid)
         self._chip.set_info(phrase.title)
+        self._render_current()
         self._update_play_button()
+
+    # ── export settings / rendering ───────────────────────────────────
+
+    def _load_options(self) -> ExportOptions:
+        try:
+            return ExportOptions.from_dict(json.loads(self._settings.value("export_options", "{}") or "{}"))
+        except (TypeError, ValueError):
+            return ExportOptions()
+
+    def _options_changed(self, options: ExportOptions):
+        self._options = options
+        self._settings.setValue("export_options", json.dumps(options.to_dict()))
+        self._player.stop()
+        self._render_current()
+        self._update_play_button()
+
+    def _render_current(self):
+        """Re-render the selected phrase with the current settings for drag/preview."""
+        if self._current is None:
+            return
+        try:
+            self._rendered = self._options.render(self._current.doc)
+            path = self._export_dir / f"{slugify(self._current.title)}.mid"
+            path.write_bytes(self._rendered)
+        except Exception as e:   # never leave the UI pointing at a stale file silently
+            self._rendered = None
+            self._drag.set_midi_file(None)
+            self._chip.set_midi_file(None)
+            self.statusBar().showMessage(f"MIDI を書き出せませんでした: {e}", 8000)
+            return
+        self._drag.set_midi_file(str(path))
+        self._chip.set_midi_file(str(path))
 
     # ── preview ───────────────────────────────────────────────────────
 
     def _toggle_play(self):
         if self._player.is_playing:
             self._player.stop()
-        elif self._current and self._current.mid_path.exists():
-            err = self._player.play(self._current.mid_path.read_bytes())
+        elif self._rendered is not None:
+            err = self._player.play(self._rendered)
             if err:
                 self.statusBar().showMessage(err, 5000)
             else:

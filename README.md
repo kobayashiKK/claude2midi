@@ -20,6 +20,7 @@ GitHub の **Releases** から `claude2midi-<version>-arm64.zip`（Apple Silicon
 - P2 API 版 CLI ✅（API キーが必要）
 - MCP サーバー（Claude Desktop 連携）✅
 - GUI（フレーズ一覧・ピアノロール・試聴・Logic へドラッグ・フローティングチップ・Claude Desktop 登録）✅
+- 書き出し設定（ヒューマナイズ強さ・シード振り直し・和音ロール・左右分割・ベロシティ補正／強弱の幅）✅
 - GitHub Actions で .app をビルド → Release に添付 ✅
 - 計画: [docs/PLAN.md](docs/PLAN.md)
 

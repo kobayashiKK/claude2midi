@@ -37,7 +37,7 @@ tests/     pytest
 | P2 | claude_client / prompt_builder / phrase_ops（モックテスト）+ CLI `python -m tools.generate "…"` | ✅ |
 | MCP | mcp_server（ガイド提供・検証付き保存・一覧・読込）+ phrase_library + Claude Desktop 登録手順 | ✅ |
 | P3a | GUI 最小版: フォルダ監視・一覧・ピアノロール・試聴・ドラッグ／フローティングチップ・Claude Desktop 登録 + .app ビルド（GitHub Actions） | ✅ |
-| P3b | GUI 拡張: 再ヒューマナイズ／左右分割での書き出し、コピペ取込（予備） | |
+| P3b | GUI 書き出し設定: ヒューマナイズ強さ・シード振り直し・和音ロール・左右分割・ベロシティ補正／強弱の幅（設定は保存） | ✅ |
 | P4 | 仮想 MIDI ポート + Logic の MIDI クロック同期録音 | |
 | P5 | 既存 MIDI を文脈として渡す、スタイルプリセット | |
 | 配布 | spec（arm64）/ build_mac.sh / Actions → Release ✅、MANUAL.md | 一部 |
