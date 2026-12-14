@@ -20,7 +20,7 @@
 
 ## ビルド・配布
 - `main.py` が唯一のエントリ: 引数なし = GUI、`--mcp` = MCP サーバー（Qt を import しない）、`--smoke-test` = CI 用。
-- `.app` は GitHub Actions（`.github/workflows/build-macos.yml`, macos-14 arm64）でビルドし、`core/__init__.py` の `__version__` ごとに Release `v<version>` を作成。新しい Release を出すときはバージョンを上げる。
+- `.app` は GitHub Actions（`.github/workflows/build-macos.yml`, macos-15 arm64）でビルドし、`core/__init__.py` の `__version__` ごとに Release `v<version>` を作成。新しい Release を出すときはバージョンを上げる。
 - spec の `console=True` は `--mcp` の stdio のため。Linux でも PyInstaller の試しビルドで同梱漏れを確認できる。
 
 ## 検証
