@@ -769,120 +769,126 @@ def parse_gp7_file(filepath: str) -> tuple:
             staff_count=int(track_data.get("staff_count", 1)),
         )
 
-        # Each MasterBar has one bar ID per track; keep bar_ticks for rest-only bars
-        bar_id_ticks = [
-            (mb[0][track_idx], mb[1])
-            for mb in masterbars
-            if track_idx < len(mb[0]) and mb[0][track_idx] != "-1"
-        ]
+        staff_offset = sum(t.get("staff_count", 1) for t in tracks_raw[:track_idx])
+        for staff in range(int(track_data.get("staff_count", 1))):
+            col = staff_offset + staff
+            # MasterBar/Bars holds one bar ID per *staff* (a piano grand staff has two),
+            # so a track's bars start at the sum of the earlier tracks' staff counts.
+            # Each staff is read as its own pass from tick 0; only staff 0 records bar_bounds.
+            bar_id_ticks = [
+                (mb[0][col], mb[1])
+                for mb in masterbars
+                if col < len(mb[0]) and mb[0][col] != "-1"
+            ]
 
-        current_tick = 0
-        active_ties: dict = {}          # string → NoteEvent (タイ蓄積中)
-        last_pitch: dict = {}           # string → 直前ノートのMIDIピッチ（H/P判定用）
+            current_tick = 0
+            active_ties: dict = {}          # string → NoteEvent (タイ蓄積中)
+            last_pitch: dict = {}           # string → 直前ノートのMIDIピッチ（H/P判定用）
 
-        for bar_id, mb_ticks in bar_id_ticks:
-            bar_info    = bars_map.get(bar_id, _BarInfo(voices=[], is_palm_mute=False, stroke=None))
-            bar_voices  = bar_info.voices
-            bar_pm      = bar_info.is_palm_mute
-            bar_stroke  = bar_info.stroke
-            bar_end_tick = current_tick
+            for bar_id, mb_ticks in bar_id_ticks:
+                bar_info    = bars_map.get(bar_id, _BarInfo(voices=[], is_palm_mute=False, stroke=None))
+                bar_voices  = bar_info.voices
+                bar_pm      = bar_info.is_palm_mute
+                bar_stroke  = bar_info.stroke
+                bar_end_tick = current_tick
 
-            for beat_ids in bar_voices:
-                voice_tick = current_tick
-                for beat_id in beat_ids:
-                    beat = beats_map.get(beat_id)
-                    if beat is None:
-                        continue
-                    dur = beat.rhythm_ticks
-
-                    for nid in beat.note_ids:
-                        note = notes_map.get(nid)
-                        if note is None:
+                for beat_ids in bar_voices:
+                    voice_tick = current_tick
+                    for beat_id in beat_ids:
+                        beat = beats_map.get(beat_id)
+                        if beat is None:
                             continue
+                        dur = beat.rhythm_ticks
 
-                        if note.is_tie_dest:
-                            # Extend the active tied note on this string.
-                            # Merge pitch envelopes (whammy / bend) so effects
-                            # on later tied beats keep their time position.
-                            tied_evt = active_ties.get(note.string)
-                            if tied_evt is not None:
-                                if tied_evt.whammy_points or beat.whammy_points:
-                                    tied_evt.whammy_points = _extend_envelope_for_tie(
-                                        tied_evt.whammy_points, tied_evt.duration_ticks,
-                                        beat.whammy_points, dur)
-                                if tied_evt.bend_points or note.bend_points:
-                                    tied_evt.bend_points = _extend_envelope_for_tie(
-                                        tied_evt.bend_points, tied_evt.duration_ticks,
-                                        note.bend_points, dur)
-                                tied_evt.duration_ticks += dur
-                            # If this note is also a tie origin, keep it active;
-                            # otherwise it's the last in the chain → emit it
-                            if not note.is_tie_origin and tied_evt is not None:
-                                info.events.append(active_ties.pop(note.string))
-                        else:
-                            # New note: close any previous tied note on this string
-                            if note.string in active_ties:
-                                info.events.append(active_ties.pop(note.string))
+                        for nid in beat.note_ids:
+                            note = notes_map.get(nid)
+                            if note is None:
+                                continue
 
-                            art = _resolve_art(note, beat,
-                                               bar_palm_mute=bar_pm,
-                                               bar_stroke=bar_stroke)
-
-                            # H/P判定: HopoDestinationノートの場合、前の音より高い→HO、低い→PO
-                            if note.is_hopo:
-                                prev = last_pitch.get(note.string)
-                                if prev is not None and note.midi_pitch < prev:
-                                    art = "pull_off"
-                                else:
-                                    art = "hammer_on"
-
-                            last_pitch[note.string] = note.midi_pitch
-
-                            # Velocity: dynamics ± ornaments.  Accents and
-                            # ghost notes must be audible even on samplers
-                            # with no matching keyswitch mapped.
-                            vel = beat.velocity
-                            if beat.is_strong_accent:
-                                vel = min(127, vel + 20)
-                            elif beat.is_accent:
-                                vel = min(127, vel + 12)
-                            if note.is_ghost:
-                                vel = max(1, vel - 25)
-
-                            evt = NoteEvent(
-                                tick=voice_tick,
-                                duration_ticks=dur,
-                                midi_pitch=note.midi_pitch,
-                                velocity=vel,
-                                articulation_id=art,
-                                string_num=note.string,
-                                bend_points=list(note.bend_points),
-                                vibrato_type=note.vibrato_type,
-                                is_let_ring=note.is_let_ring,
-                                tremolo_value=beat.tremolo_value,
-                                is_staccato=note.is_staccato,
-                                whammy_points=list(beat.whammy_points),
-                                stroke=beat.stroke or bar_stroke,
-                            )
-
-                            if note.is_tie_origin:
-                                active_ties[note.string] = evt
+                            if note.is_tie_dest:
+                                # Extend the active tied note on this string.
+                                # Merge pitch envelopes (whammy / bend) so effects
+                                # on later tied beats keep their time position.
+                                tied_evt = active_ties.get((note.string, note.midi_pitch))
+                                if tied_evt is not None:
+                                    if tied_evt.whammy_points or beat.whammy_points:
+                                        tied_evt.whammy_points = _extend_envelope_for_tie(
+                                            tied_evt.whammy_points, tied_evt.duration_ticks,
+                                            beat.whammy_points, dur)
+                                    if tied_evt.bend_points or note.bend_points:
+                                        tied_evt.bend_points = _extend_envelope_for_tie(
+                                            tied_evt.bend_points, tied_evt.duration_ticks,
+                                            note.bend_points, dur)
+                                    tied_evt.duration_ticks += dur
+                                # If this note is also a tie origin, keep it active;
+                                # otherwise it's the last in the chain → emit it
+                                if not note.is_tie_origin and tied_evt is not None:
+                                    info.events.append(active_ties.pop((note.string, note.midi_pitch)))
                             else:
-                                info.events.append(evt)
+                                # New note: close any previous tied note on this string
+                                if (note.string, note.midi_pitch) in active_ties:
+                                    info.events.append(active_ties.pop((note.string, note.midi_pitch)))
 
-                    voice_tick += dur
-                bar_end_tick = max(bar_end_tick, voice_tick)
+                                art = _resolve_art(note, beat,
+                                                   bar_palm_mute=bar_pm,
+                                                   bar_stroke=bar_stroke)
 
-            # 全ボイスが -1 の小節（全休符など）はMasterBarの拍子から長さを算出
-            if bar_end_tick == current_tick:
-                bar_end_tick = current_tick + mb_ticks
+                                # H/P判定: HopoDestinationノートの場合、前の音より高い→HO、低い→PO
+                                if note.is_hopo:
+                                    prev = last_pitch.get(note.string)
+                                    if prev is not None and note.midi_pitch < prev:
+                                        art = "pull_off"
+                                    else:
+                                        art = "hammer_on"
 
-            info.bar_bounds.append((current_tick, bar_end_tick))
-            current_tick = bar_end_tick
+                                last_pitch[note.string] = note.midi_pitch
 
-        # Flush any remaining tied notes at end of track
-        for evt in active_ties.values():
-            info.events.append(evt)
+                                # Velocity: dynamics ± ornaments.  Accents and
+                                # ghost notes must be audible even on samplers
+                                # with no matching keyswitch mapped.
+                                vel = beat.velocity
+                                if beat.is_strong_accent:
+                                    vel = min(127, vel + 20)
+                                elif beat.is_accent:
+                                    vel = min(127, vel + 12)
+                                if note.is_ghost:
+                                    vel = max(1, vel - 25)
+
+                                evt = NoteEvent(
+                                    tick=voice_tick,
+                                    duration_ticks=dur,
+                                    midi_pitch=note.midi_pitch,
+                                    velocity=vel,
+                                    articulation_id=art,
+                                    string_num=note.string,
+                                    bend_points=list(note.bend_points),
+                                    vibrato_type=note.vibrato_type,
+                                    is_let_ring=note.is_let_ring,
+                                    tremolo_value=beat.tremolo_value,
+                                    is_staccato=note.is_staccato,
+                                    whammy_points=list(beat.whammy_points),
+                                    stroke=beat.stroke or bar_stroke,
+                                )
+
+                                if note.is_tie_origin:
+                                    active_ties[(note.string, note.midi_pitch)] = evt
+                                else:
+                                    info.events.append(evt)
+
+                        voice_tick += dur
+                    bar_end_tick = max(bar_end_tick, voice_tick)
+
+                # 全ボイスが -1 の小節（全休符など）はMasterBarの拍子から長さを算出
+                if bar_end_tick == current_tick:
+                    bar_end_tick = current_tick + mb_ticks
+
+                if staff == 0:
+                    info.bar_bounds.append((current_tick, bar_end_tick))
+                current_tick = bar_end_tick
+
+            # Flush any remaining tied notes at end of track
+            for evt in active_ties.values():
+                info.events.append(evt)
 
         result_tracks.append(info)
 
