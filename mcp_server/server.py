@@ -22,6 +22,7 @@ from mcp.server.mcpserver import MCPServer
 
 from core.humanize import HumanizeConfig
 from core.midi_generator import generate_midi
+from core.gp_export import GPExportError, list_tracks, write_phrase
 from core.gp_import import GPImportError, load_gp, overview, build_context
 from core.phrase_library import (save_phrase, load_phrase as _load, list_phrases, library_dir,
                                  load_gp_selection)
@@ -39,7 +40,9 @@ For revisions, edit the previous phrase and render it again under a new title.
 If the user wants the piano to fit their Guitar Pro song: when they mention a selection made in the claude2midi
 app (or give no file path), call get_selected_song_context; when they give a .gp file path, call read_guitar_pro
 (first without bars to see sections/tracks, then with the bar range). Use the returned frame, write the piano
-part to fit the excerpt, and pass gp_first_bar / song to render_piano_phrase so the user knows where to drop it.
+part to fit the excerpt, and pass gp_first_bar / song / gp_path to render_piano_phrase so the user knows where to drop it.
+If the user wants the phrase written into their Guitar Pro score, call write_phrase_to_guitar_pro (it needs a piano
+track in the .gp file; the result is saved as a new file and the original is not changed).
 """
 
 
@@ -79,7 +82,7 @@ class PhraseIn(BaseModel):
 
 def render(title: str, phrase: dict, humanize: bool = True, seed: int = 0,
            chord_roll: bool = False, split_hands: bool = False,
-           gp_first_bar: int | None = None, song: str | None = None) -> str:
+           gp_first_bar: int | None = None, song: str | None = None, gp_path: str | None = None) -> str:
     try:
         doc, issues = parse_phrase(phrase)
     except PhraseParseError as e:
@@ -89,7 +92,11 @@ def render(title: str, phrase: dict, humanize: bool = True, seed: int = 0,
 
     findings = check_phrase(doc)
     cfg = HumanizeConfig(seed=seed, chord_roll=chord_roll) if humanize else None
-    source = {k: v for k, v in (("song", song), ("gp_first_bar", gp_first_bar)) if v}
+    if gp_first_bar and not gp_path:
+        sel = load_gp_selection()           # the excerpt usually came from the app's selection
+        if sel and int(sel.get("first_bar", 0)) <= gp_first_bar <= int(sel.get("last_bar", 0)):
+            gp_path = sel.get("path")
+    source = {k: v for k, v in (("song", song), ("gp_first_bar", gp_first_bar), ("gp_path", gp_path)) if v}
     saved = save_phrase(doc, generate_midi(doc, humanize=cfg, split_hands=split_hands), title,
                         source=source or None)
 
@@ -141,7 +148,7 @@ def _context_reply(path: str, first_bar: int, last_bar: int, tracks: list[int] |
              "## Suggested frame for render_piano_phrase",
              f"bpm {ctx.bpm:g}, time_signature {sig}, key {ctx.key}, bars {ctx.last_bar - ctx.first_bar + 1}, "
              f"steps_per_beat 4 (or {ctx.steps_per_beat} if the piano needs the excerpt's finer grid); "
-             f"gp_first_bar {ctx.first_bar}, song {song.title!r}"]
+             f"gp_first_bar {ctx.first_bar}, song {song.title!r}, gp_path {path!r}"]
     if ctx.warnings:
         lines += ["", "Warnings:"] + [f"- {w}" for w in ctx.warnings]
     return "\n".join(lines)
@@ -166,6 +173,29 @@ def read_gp(path: str, first_bar: int | None = None, last_bar: int | None = None
         return _context_reply(path, first_bar, last_bar if last_bar is not None else first_bar, tracks)
     except GPImportError as e:
         return f"ERROR: {e}"
+
+
+def write_to_gp(name: str, gp_path: str, track: int | None = None, first_bar: int | None = None) -> str:
+    try:
+        saved = _load(name)
+    except (FileNotFoundError, OSError, ValueError, KeyError):
+        return f"ERROR: no saved phrase named {name!r}. Use list_recent_phrases."
+    try:
+        tracks = list_tracks(gp_path)
+        if track is None:
+            pianos = [t.index for t in tracks if t.is_keyboard]
+            if not pianos:
+                return ("ERROR: the file has no piano track. Ask the user to add a piano track in Guitar Pro, "
+                        "save, and try again. Tracks: " + ", ".join(f"[{t.index}] {t.name}" for t in tracks))
+            track = pianos[0]
+        bar = first_bar or (saved.source or {}).get("gp_first_bar") or 1
+        res = write_phrase(saved.doc, gp_path, track, int(bar))
+    except GPExportError as e:
+        return f"ERROR: {e}"
+    lines = [f"Wrote {res.notes_written} notes into track [{track}] {tracks[track].name}, GP bars "
+             f"{res.first_bar}–{res.last_bar}.", f"Saved as {res.path} (the original file is unchanged)."]
+    lines += [f"- {w}" for w in res.warnings]
+    return "\n".join(lines)
 
 
 def selected_context() -> str:
@@ -193,7 +223,8 @@ def get_piano_writing_guide() -> str:
 @server.tool(structured_output=False)
 def render_piano_phrase(title: str, phrase: PhraseIn, humanize: bool = True, seed: int = 0,
                         chord_roll: bool = False, split_hands: bool = False,
-                        gp_first_bar: int | None = None, song: str | None = None) -> str:
+                        gp_first_bar: int | None = None, song: str | None = None,
+                        gp_path: str | None = None) -> str:
     """Validate a piano phrase, humanise it and save it as a MIDI file for Logic Pro.
 
     Write notes on the exact grid (bar 1-based, step 0-based, len in steps, C4 = MIDI 60);
@@ -201,10 +232,22 @@ def render_piano_phrase(title: str, phrase: PhraseIn, humanize: bool = True, see
     problems and call again. title: short descriptive name (any language).
     humanize: add subtle timing/velocity variation. seed: change for a different humanisation.
     chord_roll: roll chords low→high. split_hands: separate RH/LH tracks.
-    gp_first_bar / song: when written for a Guitar Pro excerpt, its first bar and song title
-    (the app then tells the user which Logic bar to drop it on).
+    gp_first_bar / song / gp_path: when written for a Guitar Pro excerpt, its first bar, song title
+    and file (the app then tells the user which Logic bar to drop it on and can write it into the .gp).
     """
-    return render(title, phrase.model_dump(), humanize, seed, chord_roll, split_hands, gp_first_bar, song)
+    return render(title, phrase.model_dump(), humanize, seed, chord_roll, split_hands, gp_first_bar, song,
+                  gp_path)
+
+
+@server.tool(structured_output=False)
+def write_phrase_to_guitar_pro(name: str, gp_path: str, track: int | None = None,
+                               first_bar: int | None = None) -> str:
+    """Write a saved phrase into a piano track of a Guitar Pro 7/8 (.gp) file, saved as a new file
+    '<name>_claude2midi.gp' next to it (the original is not changed). Use when the user asks to put
+    the phrase into their Guitar Pro score. name: from list_recent_phrases / render_piano_phrase.
+    track: index of the piano track (omit to use the first piano track; the user must add one in
+    Guitar Pro first). first_bar: GP bar for phrase bar 1 (omit to use the phrase's gp_first_bar)."""
+    return write_to_gp(name, gp_path, track, first_bar)
 
 
 @server.tool(structured_output=False)

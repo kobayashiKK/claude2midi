@@ -37,6 +37,7 @@ from ui.drag_export_widget import DragExportWidget
 from ui.export_options_widget import ExportOptionsWidget
 from ui.floating_drag_chip import FloatingDragChip
 from ui.gp_context_dialog import GPContextDialog
+from ui.gp_export_dialog import GPExportDialog
 from ui.piano_roll_widget import PianoRollWidget
 
 from core import __version__ as APP_VERSION
@@ -144,6 +145,10 @@ class MainWindow(QMainWindow):
         play_row.addWidget(self._redo_btn)
         play_row.addWidget(self._discard_btn)
         play_row.addWidget(self._save_btn)
+        self._gp_write_btn = QPushButton("GP に書き込む…")
+        self._gp_write_btn.setToolTip("表示中のフレーズ（編集を含む）を Guitar Pro ファイルのピアノトラックに書き込みます")
+        self._gp_write_btn.clicked.connect(self._write_gp)
+        play_row.addWidget(self._gp_write_btn)
 
         self._drag = DragExportWidget()
         dl.addWidget(self._title)
@@ -227,6 +232,19 @@ class MainWindow(QMainWindow):
                 "選択した範囲を保存し、依頼文をクリップボードにコピーしました。\n\n"
                 "Claude Desktop に貼り付けて、「イメージ:」の後にピアノのイメージを書き足して送信してください。\n\n"
                 + dlg.request_text)
+
+    def _write_gp(self):
+        if not self._session:
+            return
+        src = self._current.source or {}
+        sel = load_gp_selection() or {}
+        path = src.get("gp_path") or sel.get("path") or ""
+        if path and not Path(path).exists():
+            path = ""
+        dlg = GPExportDialog(self._session.doc, self._current.title, path,
+                             int(src.get("gp_first_bar") or 1), self)
+        if dlg.exec() and dlg.result:
+            self.statusBar().showMessage(f"書き込みました: {dlg.result.path}", 8000)
 
     # ── library ───────────────────────────────────────────────────────
 
@@ -343,6 +361,7 @@ class MainWindow(QMainWindow):
         self._redo_btn.setEnabled(bool(s and s.can_redo))
         self._discard_btn.setEnabled(bool(s and s.dirty))
         self._save_btn.setEnabled(bool(s and s.dirty))
+        self._gp_write_btn.setEnabled(bool(s and s.doc.notes))
         self._selection_changed()
 
     def _selection_changed(self):

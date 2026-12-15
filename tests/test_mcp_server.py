@@ -34,7 +34,8 @@ def test_tools_listed():
     from mcp_server.server import server
     names = {t.name for t in asyncio.run(server.list_tools())}
     assert names == {"get_piano_writing_guide", "render_piano_phrase", "list_recent_phrases", "load_phrase",
-                     "read_guitar_pro", "get_selected_song_context"}
+                     "read_guitar_pro", "get_selected_song_context",
+                     "write_phrase_to_guitar_pro"}
 
 
 def test_guide():
@@ -109,6 +110,6 @@ def test_stdio_roundtrip(lib_dir):
 
     init, tools, res = asyncio.run(run())
     assert "get_piano_writing_guide" in (init.instructions or "")
-    assert len(tools.tools) == 6
+    assert len(tools.tools) == 7
     assert "No problems found." in text_of(res)
     assert len(list(lib_dir.glob("*.mid"))) == 1

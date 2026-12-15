@@ -13,7 +13,7 @@
 ## Claude 連携
 - 主経路は **MCP サーバー**（`mcp_server/server.py`、mcp SDK 2.x の `MCPServer`）。ユーザーは Claude Pro で API キーが無いため、Claude Desktop からツール `render_piano_phrase` を呼ばせる。
   保存先は `core/phrase_library`（既定 `~/Music/claude2midi`、`CLAUDE2MIDI_DIR` で変更）。GUI はこのフォルダを監視する。
-- Guitar Pro: `core/gp/`（gp2logic から流用、960 tpq）→ `core/gp_import.build_context` が範囲・トラックを Claude 向けテキストに。GUI の選択は `phrase_library` の `.gp_selection.json`、MCP は `get_selected_song_context`。テストは `tests/gp_fixture.py` の合成ファイルのみ（ユーザーの曲はコミットしない）。
+- Guitar Pro: `core/gp/`（gp2logic から流用、960 tpq）→ `core/gp_import.build_context` が範囲・トラックを Claude 向けテキストに。GUI の選択は `phrase_library` の `.gp_selection.json`、MCP は `get_selected_song_context`。書き込みは `core/gp_export`（.gp のみ、別名保存。ピアノの音符も GP は弦/フレットを持つ: 上段 40 45 50 55 59 64・下段 23 28 33 38 43）。テストは `tests/gp_fixture.py` の合成ファイルのみ（ユーザーの曲はコミットしない）。
 - ツールのロジックは MCP 非依存の関数（`render` / `recent` / `load`）に置き、単体テストする。
 - 副経路（API キーがある場合）:
 - 公式 `anthropic` Python SDK を使う（HTTP 直叩きしない）。モデルは `claude-opus-5-5`。

@@ -15,7 +15,9 @@ Beat = tuple[tuple[int, ...], str]
 def make_gp7(path: Path, tracks: dict[str, list[list[Beat]]], *,
              meters: list[str] | None = None, sections: dict[int, str] | None = None,
              tempo: float = 140.0, key_acc: int = -1, key_mode: str = "Minor",
-             title: str = "Test Song", instrument: str = "Electric Guitar") -> Path:
+             title: str = "Test Song", instrument: str = "Electric Guitar",
+             empty_piano: int | None = None) -> Path:
+    """``empty_piano``: insert an empty grand-staff piano track at this track index (like adding one in GP)."""
     n_bars = len(next(iter(tracks.values())))
     meters = meters or ["4/4"] * n_bars
     sections = sections or {}
@@ -26,7 +28,21 @@ def make_gp7(path: Path, tracks: dict[str, list[list[Beat]]], *,
     tracks_xml = []
     nid = bid = vid = barid = 0
 
-    for t_index, (name, bars) in enumerate(tracks.items()):
+    items = list(tracks.items())
+    if empty_piano is not None:
+        items.insert(empty_piano, ("Acoustic Piano", None))
+    for t_index, (name, bars) in enumerate(items):
+        if bars is None:   # empty piano: two staves, bars with no voices
+            tracks_xml.append(
+                f'<Track id="{t_index}"><Name>{name}</Name><InstrumentSet><Name>Acoustic Piano</Name>'
+                f'<Type>acousticPiano</Type></InstrumentSet><Transpose><Chromatic>0</Chromatic>'
+                f'<Octave>0</Octave></Transpose><Staves><Staff/><Staff/></Staves></Track>')
+            for b_index in range(n_bars):
+                for clef in ("G2", "F4"):
+                    bars_xml.append(f'<Bar id="{barid}"><Clef>{clef}</Clef><Voices>-1 -1 -1 -1</Voices></Bar>')
+                    bar_ids_per_master[b_index].append(str(barid))
+                    barid += 1
+            continue
         tracks_xml.append(
             f'<Track id="{t_index}"><Name>{escape(name)}</Name>'
             f'<InstrumentSet><Name>{escape(instrument)}</Name></InstrumentSet>'
@@ -48,7 +64,7 @@ def make_gp7(path: Path, tracks: dict[str, list[list[Beat]]], *,
                 beat_ids.append(str(bid))
                 bid += 1
             voices_xml.append(f'<Voice id="{vid}"><Beats>{" ".join(beat_ids)}</Beats></Voice>')
-            bars_xml.append(f'<Bar id="{barid}"><Voices>{vid} -1 -1 -1</Voices></Bar>')
+            bars_xml.append(f'<Bar id="{barid}"><Clef>G2</Clef><Voices>{vid} -1 -1 -1</Voices></Bar>')
             bar_ids_per_master[b_index].append(str(barid))
             vid += 1
             barid += 1
@@ -88,11 +104,11 @@ def power_chord_bar(root: int) -> list[Beat]:
     return [((root, root + 7), "Eighth")] * 8
 
 
-def demo_song(path: Path) -> Path:
+def demo_song(path: Path, empty_piano: int | None = None) -> Path:
     """8 bars of D minor: Intro (1–4) / Chorus (5–8). Rhythm L == Rhythm R; bars repeat."""
     riff = [power_chord_bar(38), power_chord_bar(34), power_chord_bar(41), power_chord_bar(36)]
     bars = riff + riff
     lead = [[((74,), "Half"), ((77,), "Half")], [((76,), "Whole")],
             [((), "Whole")], [((72,), "Quarter"), ((), "Quarter"), ((74,), "Half")]] * 2
     return make_gp7(path, {"Rhythm L": bars, "Rhythm R": bars, "Lead": lead},
-                    sections={1: "Intro", 5: "Chorus"})
+                    sections={1: "Intro", 5: "Chorus"}, empty_piano=empty_piano)
