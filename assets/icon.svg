@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#3a1f86"/>
+      <stop offset="0.55" stop-color="#1c1450"/>
+      <stop offset="1" stop-color="#0b0a22"/>
+    </linearGradient>
+    <radialGradient id="warm" cx="0.42" cy="0.78" r="0.62">
+      <stop offset="0" stop-color="#ff6a8e" stop-opacity="0.85"/>
+      <stop offset="0.35" stop-color="#c8338f" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#3a1f86" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cool" cx="0.85" cy="0.12" r="0.5">
+      <stop offset="0" stop-color="#4fd8ff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#4fd8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd36e"/>
+      <stop offset="0.45" stop-color="#ff5fa2"/>
+      <stop offset="1" stop-color="#5fe3ff"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.8" stop-color="#e9e4ff"/>
+      <stop offset="1" stop-color="#bdb3ea"/>
+    </linearGradient>
+    <linearGradient id="black" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2350"/>
+      <stop offset="1" stop-color="#0c0a1e"/>
+    </linearGradient>
+    <linearGradient id="keyglow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd36e" stop-opacity="0"/>
+      <stop offset="0.4" stop-color="#ffd36e"/>
+      <stop offset="0.7" stop-color="#ff5fa2"/>
+      <stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softglow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="blur30"><feGaussianBlur stdDeviation="30"/></filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+    <!-- eighth note (head centred at 0,0) -->
+    <g id="note8">
+      <ellipse cx="0" cy="0" rx="30" ry="22" transform="rotate(-22)"/>
+      <rect x="22" y="-150" width="11" height="150" rx="4"/>
+      <path d="M27 -150 C 60 -118, 92 -110, 80 -58 C 76 -86, 58 -100, 33 -108 Z"/>
+    </g>
+    <!-- 4-point sparkle -->
+    <path id="spark" d="M0 -60 C 6 -14, 14 -6, 60 0 C 14 6, 6 14, 0 60 C -6 14, -14 6, -60 0 C -14 -6, -6 -14, 0 -60 Z"/>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  </g>
+
+  <g clip-path="url(#sq)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#warm)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#cool)"/>
+
+    <!-- stars -->
+    <g fill="#ffffff">
+      <circle cx="210" cy="230" r="4" opacity="0.8"/>
+      <circle cx="300" cy="170" r="2.5" opacity="0.6"/>
+      <circle cx="420" cy="250" r="3" opacity="0.5"/>
+      <circle cx="560" cy="180" r="2.5" opacity="0.7"/>
+      <circle cx="180" cy="400" r="2.5" opacity="0.5"/>
+      <circle cx="850" cy="420" r="3" opacity="0.6"/>
+      <circle cx="660" cy="300" r="2" opacity="0.6"/>
+      <circle cx="260" cy="520" r="2" opacity="0.4"/>
+    </g>
+
+    <!-- light ribbon rising from the keys -->
+    <path d="M250 760 C 300 560, 520 640, 560 500 C 600 360, 470 330, 560 250 C 640 180, 740 230, 790 200"
+          fill="none" stroke="url(#ribbon)" stroke-width="56" stroke-linecap="round" opacity="0.35" filter="url(#blur30)"/>
+    <path d="M250 760 C 300 560, 520 640, 560 500 C 600 360, 470 330, 560 250 C 640 180, 740 230, 790 200"
+          fill="none" stroke="url(#ribbon)" stroke-width="14" stroke-linecap="round" filter="url(#softglow)"/>
+    <path d="M300 760 C 380 620, 600 690, 660 560 C 700 470, 640 420, 700 360"
+          fill="none" stroke="url(#ribbon)" stroke-width="5" stroke-linecap="round" opacity="0.7" filter="url(#softglow)"/>
+
+    <!-- notes riding the ribbon -->
+    <g fill="#ffffff" filter="url(#glow)">
+      <use href="#note8" transform="translate(395 590) scale(0.82) rotate(-8)"/>
+      <use href="#note8" transform="translate(640 455) scale(1.05) rotate(6)"/>
+      <use href="#note8" transform="translate(505 330) scale(0.62) rotate(-12)" opacity="0.9"/>
+    </g>
+
+    <!-- creative spark -->
+    <g filter="url(#glow)">
+      <use href="#spark" transform="translate(770 210) scale(1.25)" fill="#fff6d8"/>
+      <use href="#spark" transform="translate(280 330) scale(0.45)" fill="#ffd6ea"/>
+      <use href="#spark" transform="translate(830 560) scale(0.35)" fill="#c9f4ff"/>
+    </g>
+
+    <!-- keyboard -->
+    <rect x="100" y="742" width="824" height="200" fill="#0b0a22"/>
+    <g fill="url(#white)" stroke="#2a2350" stroke-width="4">
+      <rect x="100" y="752" width="92" height="200" rx="10"/>
+      <rect x="196" y="752" width="92" height="200" rx="10"/>
+      <rect x="292" y="752" width="92" height="200" rx="10"/>
+      <rect x="388" y="752" width="92" height="200" rx="10"/>
+      <rect x="484" y="752" width="92" height="200" rx="10"/>
+      <rect x="580" y="752" width="92" height="200" rx="10"/>
+      <rect x="676" y="752" width="92" height="200" rx="10"/>
+      <rect x="772" y="752" width="92" height="200" rx="10"/>
+      <rect x="868" y="752" width="92" height="200" rx="10"/>
+    </g>
+    <!-- a pressed, glowing key (where the phrase is born) -->
+    <rect x="196" y="752" width="92" height="200" rx="10" fill="#ffd36e" opacity="0.55"/>
+    <g fill="url(#black)">
+      <rect x="164" y="748" width="58" height="112" rx="8"/>
+      <rect x="262" y="748" width="58" height="112" rx="8"/>
+      <rect x="452" y="748" width="58" height="112" rx="8"/>
+      <rect x="548" y="748" width="58" height="112" rx="8"/>
+      <rect x="644" y="748" width="58" height="112" rx="8"/>
+      <rect x="836" y="748" width="58" height="112" rx="8"/>
+    </g>
+    <rect x="100" y="738" width="824" height="10" fill="url(#keyglow)" filter="url(#softglow)"/>
+  </g>
+
+  <!-- subtle rim light -->
+  <rect x="101.5" y="101.5" width="821" height="821" rx="185" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="3"/>
+</svg>

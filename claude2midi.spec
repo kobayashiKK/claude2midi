@@ -18,7 +18,7 @@ a = Analysis(
     ["main.py"],
     pathex=[],
     binaries=[],
-    datas=[*pyqt6_datas],
+    datas=[*pyqt6_datas, ("assets/icon_512.png", "assets")],
     hiddenimports=[
         # MCP server is imported lazily (only with --mcp), so list it explicitly
         "mcp_server", "mcp_server.server",
@@ -62,7 +62,7 @@ coll = COLLECT(exe, a.binaries, a.zipfiles, a.datas, strip=False, upx=False, nam
 app = BUNDLE(
     coll,
     name="claude2midi.app",
-    icon=None,
+    icon="assets/icon.icns",
     bundle_identifier="com.kobayashikk.claude2midi",
     info_plist={
         "CFBundleName":               "claude2midi",
